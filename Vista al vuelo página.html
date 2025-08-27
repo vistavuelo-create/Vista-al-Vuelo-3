@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🍽️ Vista al Vuelo - Haz tu Pedido</title>
+  <meta name="theme-color" content="#FF6B00" />
+  <meta name="description" content="Haz tu pedido desde tu celular. Sin apps. Vista al Vuelo San Félix." />
+
+  <!-- Manifest para PWA -->
+  <link rel="manifest" href='application/json,{
+    "name": "Vista al Vuelo",
+    "short_name": "Vista al Vuelo",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#FF6B00",
+    "theme_color": "#FF6B00",
+    "icons": [
+      {
+        "src": "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%2780%27 font-size=%2780%27 fill=%27white%27%3E🍗%3C/text%3E%3C/svg%3E",
+        "sizes": "192x192",
+        "type": "image/svg+xml"
+      }
+    ]
+  }' />
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f0f0;
+      color: #333;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 15px;
+    }
+    header {
+      background: #000;
+      color: white;
+      text-align: center;
+      padding: 25px 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    header h1 {
+      font-size: 24px;
+      margin: 10px 0;
+    }
+    .menu {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 25px;
+    }
+    .categoria {
+      background: #000;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin: 20px 0 10px;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .plato {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+      text-align: center;
+      transition: transform 0.2s;
+    }
+    .plato:hover {
+      transform: translateY(-5px);
+    }
+    .plato img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      background: #eee;
+    }
+    .plato-content {
+      padding: 14px;
+    }
+    .plato h3 {
+      margin: 8px 0 4px;
+      font-size: 17px;
+      color: #000;
+    }
+    .plato p.precio {
+      color: #FF6B00;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    button {
+      background: #FF6B00;
+      color: white;
+      border: none;
+      padding: 12px;
+      margin: 8px 0 0;
+      border-radius: 6px;
+      cursor: pointer;
+      width: 100%;
+      font-size: 16px;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background: #e55a00;
+    }
+    .carrito, .seguimiento, .calificacion, .panel-cajero {
+      background: white;
+      padding: 22px;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+      margin: 20px 0;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+    ul {
+      list-style: none;
+      margin: 12px 0;
+    }
+    li {
+      padding: 8px 0;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed #eee;
+    }
+    li:last-child {
+      border-bottom: none;
+    }
+    .oculto {
+      display: none;
+    }
+    .notificacion {
+      position: fixed;
+      top: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #FF6B00;
+      color: white;
+      padding: 16px 24px;
+      border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      z-index: 1000;
+      text-align: center;
+      min-width: 260px;
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .notificacion.mostrar {
+      opacity: 1;
+    }
+    .estrellas {
+      font-size: 24px;
+      color: #ddd;
+      cursor: pointer;
+      display: inline-block;
+      margin: 0 2px;
+    }
+    .estrellas.llena {
+      color: #FF6B00;
+    }
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #666;
+      font-size: 14px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container" id="cliente">
+  <header>
+    <h1>🍽️ Vista al Vuelo</h1>
+    <p>San Félix • Haz tu pedido desde aquí</p>
+  </header>
+
+  <div class="categoria">ENTRADAS</div>
+  <div class="menu">
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?butifarra" alt="Butifarra">
+      <div class="plato-content">
+        <h3>Butifarra x3</h3>
+        <p class="precio">$15.000</p>
+        <button onclick="agregar(1, 'Butifarra x3', 15000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?cheese-sticks" alt="Deditos">
+      <div class="plato-content">
+        <h3>Deditos de Queso x4</h3>
+        <p class="precio">$20.000</p>
+        <button onclick="agregar(2, 'Deditos de Queso x4', 20000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?empanada" alt="Empanaditas">
+      <div class="plato-content">
+        <h3>Empanaditas Mini x4</h3>
+        <p class="precio">$6.000</p>
+        <button onclick="agregar(3, 'Empanaditas Mini x4', 6000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?tostones" alt="Patacones">
+      <div class="plato-content">
+        <h3>Patacones x6</h3>
+        <p class="precio">$20.000</p>
+        <button onclick="agregar(4, 'Patacones x6', 20000)">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="categoria">PANADERÍA</div>
+  <div class="menu">
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?buñuelo" alt="Buñuelo">
+      <div class="plato-content">
+        <h3>Buñuelo</h3>
+        <p class="precio">$5.000</p>
+        <button onclick="agregar(5, 'Buñuelo', 5000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?panqueso" alt="Pan Queso">
+      <div class="plato-content">
+        <h3>Palito de Queso</h3>
+        <p class="precio">$6.000</p>
+        <button onclick="agregar(6, 'Palito de Queso', 6000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?almojabana" alt="Almojábana">
+      <div class="plato-content">
+        <h3>Almojábana</h3>
+        <p class="precio">$5.000</p>
+        <button onclick="agregar(7, 'Almojábana', 5000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?pastel" alt="Pastel">
+      <div class="plato-content">
+        <h3>Pastel Arequipe o Guayaba</h3>
+        <p class="precio">$6.000</p>
+        <button onclick="agregar(8, 'Pastel Arequipe o Guayaba', 6000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?cornbread" alt="Arepa Choclo">
+      <div class="plato-content">
+        <h3>Arepa de Choclo</h3>
+        <p class="precio">$15.000</p>
+        <button onclick="agregar(9, 'Arepa de Choclo', 15000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?arepaqueso" alt="Arepa Queso">
+      <div class="plato-content">
+        <h3>Arepa de Queso</h3>
+        <p class="precio">$15.000</p>
+        <button onclick="agregar(10, 'Arepa de Queso', 15000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?panextraqueso" alt="Pan Extraqueso">
+      <div class="plato-content">
+        <h3>Pan Extraqueso</h3>
+        <p class="precio">$20.000</p>
+        <button onclick="agregar(11, 'Pan Extraqueso', 20000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?panchoclo" alt="Pan Choclo">
+      <div class="plato-content">
+        <h3>Pan de Choclo</h3>
+        <p class="precio">$20.000</p>
+        <button onclick="agregar(12, 'Pan de Choclo', 20000)">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="categoria">AREPAS MIXTAS</div>
+  <div class="menu">
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?arepamixta" alt="Arepa Mixta">
+      <div class="plato-content">
+        <h3>Arepa Mixta</h3>
+        <p class="precio">$30.000</p>
+        <button onclick="agregar(13, 'Arepa Mixta', 30000)">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="categoria">ASADOS</div>
+  <div class="menu">
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?chorizo" alt="Chorizo">
+      <div class="plato-content">
+        <h3>Chorizo Especial</h3>
+        <p class="precio">$27.000</p>
+        <button onclick="agregar(14, 'Chorizo Especial', 27000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?morcilla" alt="Morcilla">
+      <div class="plato-content">
+        <h3>Morcilla</h3>
+        <p class="precio">$32.000</p>
+        <button onclick="agregar(15, 'Morcilla', 32000)">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="categoria">COMIDAS RÁPIDAS</div>
+  <div class="menu">
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?hamburger" alt="Hamburguesa">
+      <div class="plato-content">
+        <h3>Hamburguesa de Carne</h3>
+        <p class="precio">$32.000</p>
+        <button onclick="agregar(16, 'Hamburguesa de Carne', 32000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?salchipapa" alt="Salchipapa">
+      <div class="plato-content">
+        <h3>Salchipapa Especial</h3>
+        <p class="precio">$25.000</p>
+        <button onclick="agregar(17, 'Salchipapa Especial', 25000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?chicken-wings" alt="Alitas">
+      <div class="plato-content">
+        <h3>Combo Alitas</h3>
+        <p class="precio">$35.000</p>
+        <button onclick="agregar(18, 'Combo Alitas', 35000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?hotdog" alt="Mini Perro">
+      <div class="plato-content">
+        <h3>Mini Perro</h3>
+        <p class="precio">$10.000</p>
+        <button onclick="agregar(19, 'Mini Perro', 10000)">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="categoria">BEBIDAS</div>
+  <div class="menu">
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?coffee" alt="Chocolate">
+      <div class="plato-content">
+        <h3>Bebida Caliente con Queso</h3>
+        <p class="precio">$12.000</p>
+        <button onclick="agregar(20, 'Bebida Caliente con Queso', 12000)">Agregar</button>
+      </div>
+    </div>
+    <div class="plato">
+      <img src="https://source.unsplash.com/random/300x200/?beer" alt="Corona">
+      <div class="plato-content">
+        <h3>Cerveza Corona</h3>
+        <p class="precio">$12.000</p>
+        <button onclick="agregar(21, 'Corona', 12000)">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="carrito" class="carrito oculto">
+    <h2>Tu Pedido</h2>
+    <ul id="lista"></ul>
+    <p><strong>Total: $<span id="total">0</span></strong></p>
+    <button onclick="pagar()">💳 Realizar Pago</button>
+  </div>
+
+  <div id="seguimiento" class="seguimiento oculto">
+    <h2>Seguimiento de tu Pedido</h2>
+    <p><strong>Estado:</strong> <span id="estado">Recibido</span></p>
+    <p><strong>Tiempo estimado:</strong> <span id="tiempo">-- minutos</span></p>
+    <p>Te notificaremos cuando esté listo.</p>
+  </div>
+
+  <div id="calificacion" class="calificacion oculto">
+    <h2>Califica tu experiencia</h2>
+    <p>Comida:</p>
+    <div id="comida-stars"></div>
+    <p>Servicio:</p>
+    <div id="servicio-stars"></div>
+    <input type="text" id="comentario" placeholder="¿Cómo fue tu experiencia?">
+    <button onclick="calificar()">Enviar Calificación</button>
+    <br><br>
+    <button onclick="googleMaps()" style="background:#ea4335">📍 Dejar reseña en Google Maps</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="panel-cajero">
+    <h2>💼 Panel del Cajero</h2>
+    <p><strong>Pedido actual:</strong> <span id="pedido-cajero">Ninguno</span></p>
+    <label>⏱️ Tiempo estimado (minutos):</label>
+    <input type="number" id="tiempo-input" placeholder="Ej: 15" />
+    <button onclick="asignarTiempo()">Asignar Tiempo</button>
+    <br><br>
+    <button class="verde" onclick="pedidoListo()">🔔 Marcar como LISTO</button>
+  </div>
+</div>
+
+<footer>
+  © Vista al Vuelo • San Félix • <a href="https://instagram.com/vistaalvuelosanfelix" target="_blank">@vistaalvuelosanfelix</a>
+</footer>
+
+<!-- SONIDO DE NOTIFICACIÓN -->
+<audio id="alerta" src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3"></audio>
+
+<!-- NOTIFICACIÓN EMERGENTE -->
+<div id="toast" class="notificacion">¡Listo!</div>
+
+<script>
+  let carrito = [];
+  let pedidoId = null;
+  const audio = document.getElementById("alerta");
+
+  function notif(mensaje) {
+    const toast = document.getElementById("toast");
+    toast.textContent = mensaje;
+    toast.classList.add("mostrar");
+    setTimeout(() => toast.classList.remove("mostrar"), 3000);
+  }
+
+  function agregar(id, nombre, precio) {
+    const item = carrito.find(p => p.id === id);
+    if (item) {
+      item.cantidad++;
+    } else {
+      carrito.push({ id, nombre, precio, cantidad: 1 });
+    }
+    actualizar();
+  }
+
+  function actualizar() {
+    const lista = document.getElementById("lista");
+    const totalEl = document.getElementById("total");
+    lista.innerHTML = "";
+    let total = 0;
+
+    carrito.forEach(item => {
+      const li = document.createElement("li");
+      li.textContent = `${item.nombre} x${item.cantidad}`;
+      const span = document.createElement("span");
+      span.textContent = `$${(item.precio * item.cantidad).toLocaleString()}`;
+      li.appendChild(span);
+      lista.appendChild(li);
+      total += item.precio * item.cantidad;
+    });
+
+    totalEl.textContent = total.toLocaleString();
+    document.getElementById("carrito").classList.remove("oculto");
+  }
+
+  function pagar() {
+    if (carrito.length === 0) return alert("Agrega productos al carrito");
+    pedidoId = Date.now();
+    document.getElementById("menu").classList.add("oculto");
+    document.getElementById("carrito").classList.add("oculto");
+    document.getElementById("seguimiento").classList.remove("oculto");
+    document.getElementById("pedido-cajero").textContent = `Pedido #${pedidoId}`;
+    notif("✅ Pedido recibido. Pronto te informaremos.");
+  }
+
+  function asignarTiempo() {
+    const mins = document.getElementById("tiempo-input").value;
+    if (!mins || !pedidoId) return alert("No hay pedido activo");
+    document.getElementById("tiempo").textContent = `${mins} minutos`;
+    notif(`⏱️ Pedido listo en ${mins} minutos`);
+  }
+
+  function pedidoListo() {
+    if (!pedidoId) return alert("No hay pedido");
+    document.getElementById("estado").textContent = "✅ Listo para recoger";
+    audio.play();
+    if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+    notif("🔔 ¡Tu pedido está listo!");
+    document.getElementById("seguimiento").classList.add("oculto");
+    document.getElementById("calificacion").classList.remove("oculto");
+  }
+
+  function crearEstrellas(contenedorId) {
+    const cont = document.getElementById(contenedorId);
+    for (let i = 1; i <= 5; i++) {
+      const star = document.createElement("span");
+      star.className = "estrellas";
+      star.textContent = "★";
+      star.onclick = () => {
+        const hermanos = cont.children;
+        for (let j = 0; j < hermanos.length; j++) {
+          hermanos[j].classList[j < i ? 'add' : 'remove']('llena');
+        }
+      };
+      cont.appendChild(star);
+    }
+  }
+
+  function calificar() {
+    const comentario = document.getElementById("comentario").value;
+    notif("⭐ Gracias por tu opinión");
+    setTimeout(() => {
+      document.getElementById("calificacion").classList.add("oculto");
+      document.getElementById("menu").classList.remove("oculto");
+      reset();
+    }, 2000);
+  }
+
+  function googleMaps() {
+    // Reemplaza con el enlace real de tu restaurante en Google Maps
+    window.open("https://www.google.com/maps/place/?q=place_id:TuPlaceID", "_blank");
+  }
+
+  function reset() {
+    carrito = [];
+    pedidoId = null;
+    document.getElementById("lista").innerHTML = "";
+    document.getElementById("total").textContent = "0";
+    document.getElementById("estado").textContent = "Recibido";
+    document.getElementById("tiempo").textContent = "-- minutos";
+    document.getElementById("pedido-cajero").textContent = "Ninguno";
+    document.getElementById("tiempo-input").value = "";
+  }
+
+  window.onload = () => {
+    crearEstrellas("comida-stars");
+    crearEstrellas("servicio-stars");
+  };
+</script>
+
+</body>
+</html>
